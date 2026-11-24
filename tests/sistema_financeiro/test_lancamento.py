@@ -2,8 +2,8 @@ from datetime import date, datetime
 
 import pytest
 
-from financeiro.categoria import Categoria
-from financeiro.lancamento import Lancamento
+from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.lancamento import Lancamento
 
 
 class TestLancamento:

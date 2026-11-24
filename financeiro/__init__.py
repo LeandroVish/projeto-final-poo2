@@ -1,15 +1,11 @@
-from financeiro.categoria import Categoria
-from financeiro.conciliacao import Conciliacao
-from financeiro.conta import Conta
-from financeiro.extrato import Extrato
-from financeiro.fechamento import Fechamento
-from financeiro.lancamento import Lancamento
+"""Sistema de Controle Financeiro Pessoal.
 
-__all__ = [
-    "Categoria",
-    "Conciliacao",
-    "Conta",
-    "Extrato",
-    "Fechamento",
-    "Lancamento",
-]
+Camadas:
+    dominio/         regras de negócio puras (não importa nada das outras camadas)
+    aplicacao/       casos de uso, portas e manipuladores de eventos
+    infraestrutura/  implementações concretas (memória, SQLite, barramento, notificadores)
+
+Fora das camadas:
+    composicao.py    raiz de composição: o único lugar que conhece todas as peças
+    interface/       pontos de entrada (menu de terminal e cenário fixo)
+"""
