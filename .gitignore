@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+# banco SQLite gerado ao rodar o sistema
+*.db
