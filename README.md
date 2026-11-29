@@ -1,79 +1,105 @@
 # Sistema de Controle Financeiro Pessoal
 
-Projeto individual da disciplina de Programação Orientada a Objetos II: um domínio financeiro simples, com objetos ricos, invariantes e testes automatizados. Não há banco de dados, API nem interface gráfica.
+Projeto final da disciplina de Programação Orientada a Objetos II.
 
-O repositório também contém o exemplo de E-Commerce usado em aula (`ecommerce/`). Este README descreve o sistema financeiro (`financeiro/`).
+O sistema controla contas, lançamentos (créditos e débitos), transferências e
+extratos mensais. As regras ficam em um domínio protegido. As variações ficam
+isoladas em contratos, e a criação de objetos é controlada por fábricas. O
+código está dividido em três camadas, os dados persistem em SQLite e o sistema
+reage a eventos de domínio por meio de um barramento.
 
-## Estrutura
+> O documento de decisões, com as respostas às perguntas da entrega final, está em **[DECISOES.md](DECISOES.md)**.
 
-| Classe | Responsabilidade |
-| --- | --- |
-| `Conta` | Representa uma conta (nome e saldo) e aplica créditos, débitos e lançamentos. |
-| `Categoria` | Classifica lançamentos (alimentação, salário, moradia, etc.). |
-| `Lancamento` | Movimentação imutável após criada: descrição, valor, data e categoria. |
-| `Fechamento` | Consolida os lançamentos de um mês/ano e calcula créditos, débitos e saldo. |
-| `Conciliacao` | Verifica se o total de débitos é igual ao total de créditos. |
-| `Extrato` | Resume o período (mês/ano) a partir dos fechamentos correspondentes. |
-
-```
-financeiro/          domínio financeiro
-tests/               testes do financeiro e do e-commerce
-```
-
-## Decisões de projeto
-
-### Fechamento: cópia ou referência?
-
-A **coleção** recebida é copiada defensivamente (`tuple(...)`). Alterar a lista original depois da criação não muda o fechamento, e a propriedade `lancamentos` devolve uma sequência somente leitura.
-
-Os **objetos** `Lancamento` são referenciados, não clonados. Um lançamento é tratado como imutável depois de criado (sem setters). Copiar a lista já protege o fechamento; copiar cada lançamento seria custo sem ganho de encapsulamento.
-
-O fechamento também identifica o período (`mes` e `ano`). Lançamentos com data fora desse mês/ano são rejeitados. O extrato usa essa identidade para considerar só os fechamentos do período pedido; fechamentos de outro mês não entram no resumo.
-
-### Conciliacao: classe própria
-
-`Conciliacao` é uma classe própria, não um método de `Fechamento`.
-
-A conciliação tem dados próprios (dois conjuntos de lançamentos), regra própria (débito = crédito) e pode evoluir sem misturar essa invariante no fechamento do período. O fechamento continua coeso: consolidar movimentações de um mês/ano.
-
-### Ausência de lançamentos e conciliação inválida
-
-- **Período vazio** (fechamento ou extrato sem movimentação): não é erro. Quantidade, créditos, débitos e saldo valem `0`.
-- **Conciliação sem lançamentos**: também é válida, porque `0 == 0`.
-- **Conciliação que não bate**: `validar()` lança `ValueError` informando os totais de débitos e de créditos. `esta_conciliada()` apenas responde com booleano, sem lançar exceção.
-- Estados claramente inválidos (nome vazio, valor zero, mês fora de 1–12, lançamento fora do período do fechamento) também usam `ValueError`.
-
-## Convenção de valores
-
-A regra fica em `Lancamento` (`eh_credito()`, `eh_debito()`, `credito()`, `debito()`). O restante do domínio não compara `valor > 0` por conta própria.
-
-- valor **positivo** = crédito
-- valor **negativo** = débito (o valor absoluto entra no total de débitos)
-- valor **zero** = inválido
-
-Exemplo: salário `+5000`, aluguel `-1500`, mercado `-500`, freelance `+800` → créditos `5800`, débitos `2000`, saldo `3800`.
+O repositório também contém o exemplo de E-Commerce usado em aula (`ecommerce/`), que não faz parte do projeto.
 
 ## Como executar
 
 ```bash
 python -m venv .venv
-```
-
-Linux / macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Windows:
-
-```bash
-.venv\Scripts\activate
-```
-
-```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest
 ```
 
-Execute os comandos na raiz do repositório. `pytest` coleta os testes de `financeiro` e os do e-commerce já existentes.
+| Comando | O que faz |
+| --- | --- |
+| `python main.py` | Menu de terminal; os dados ficam em `financeiro.db` |
+| `python main.py cenario` | Cenário com dados fixos, que mostra o caminho de um lançamento até o último manipulador |
+| `python main.py --banco outro.db` | Usa outro arquivo SQLite |
+| `python main.py --memoria` | Roda sem persistência (útil para experimentar) |
+| `pytest` | Roda todos os testes |
+
+### Demonstrando a persistência
+
+```bash
+python main.py cenario     # 1ª vez: "Banco vazio: criando contas..."
+python main.py cenario     # 2ª vez: "Contas encontradas no banco: os dados sobreviveram ao reinício."
+```
+
+Na segunda execução as contas, os lançamentos e a auditoria são lidos do
+`financeiro.db`, e o cenário só acrescenta um lançamento. Para recomeçar do
+zero, apague o arquivo `financeiro.db`.
+
+## Estrutura
+
+```
+main.py                         ponto de entrada (python main.py)
+financeiro/
+├── dominio/                    regras de negócio puras — não importa nada das outras camadas
+│   ├── conta.py                agregado raiz (conta + lançamentos)
+│   ├── estados_da_conta.py     State: Ativa, Bloqueada, Encerrada          ← padrão do bônus
+│   ├── politicas_de_limite.py  Strategy + Factory: regra de limite de débito
+│   ├── lancamento.py, categoria.py, fechamento.py, extrato.py, conciliacao.py
+│   ├── eventos.py              eventos de domínio (fatos imutáveis)
+│   ├── repositorios.py         contrato RepositorioDeContas (DIP)
+│   └── erros.py, identidade.py, periodo.py
+├── aplicacao/                  casos de uso — depende só do domínio
+│   ├── casos_de_uso.py         AbrirConta, RegistrarLancamento, TransferirEntreContas, ...
+│   ├── manipuladores.py        reações a eventos (auditoria, saldo negativo, gasto alto)
+│   ├── portas.py               contratos: barramento, notificador, auditoria, registro de falhas
+│   ├── dtos.py                 o que sai dos casos de uso para a interface
+│   └── erros.py                erros que a interface traduz
+├── infraestrutura/             implementações concretas
+│   ├── memoria.py              repositórios em memória
+│   ├── sqlite/                 conexão + esquema, repositórios SQLite
+│   ├── barramento.py           barramento síncrono com isolamento de falhas
+│   ├── notificadores.py        console e memória
+│   └── fabricas.py             Factory Method: família memória × família SQLite
+├── composicao.py               RAIZ DE COMPOSIÇÃO (fora das camadas)
+└── interface/                  menu de terminal e cenário fixo (fora das camadas, só chama casos de uso)
+tests/sistema_financeiro/       testes do projeto
+```
+
+### Regra de dependência
+
+```
+interface ──▶ aplicacao ──▶ dominio ◀── infraestrutura
+                  ▲                          │
+                  └──────── (implementa portas)
+composicao.py conhece todos e liga as peças
+```
+
+As setas são verificadas por `tests/sistema_financeiro/test_arquitetura.py`.
+
+## Testes
+
+| Arquivo | O que cobre |
+| --- | --- |
+| `test_conta.py`, `test_lancamento.py`, `test_categoria.py`, `test_fechamento.py`, `test_extrato.py`, `test_conciliacao.py`, `test_integracao.py` | Regras de domínio e invariantes |
+| `test_estados_da_conta.py` | Padrão do bônus (State): transições válidas e inválidas |
+| `test_politicas_de_limite.py` | Strategy e a fábrica de políticas |
+| `test_eventos.py` | Eventos imutáveis e só com dados simples |
+| `test_contrato_repositorios.py` | Suíte de contrato que roda contra memória **e** SQLite (contas, auditoria, falhas) |
+| `test_persistencia_sqlite.py` | Sobrevivência a uma nova conexão e atomicidade |
+| `test_casos_de_uso.py` | Casos de uso como publicadores (barramento espião), sucesso e erro |
+| `test_manipuladores.py` | Cada manipulador isolado |
+| `test_barramento_e_falhas.py` | Entrega por tipo, reação que falha (isolamento e registro), fluxo completo |
+| `test_arquitetura.py` | Regras de dependência entre as camadas |
+| `test_interface.py` | Menu, cenário e `main.py` rodando duas vezes com o mesmo banco |
+
+## Convenção de valores
+
+- valor **positivo** = crédito
+- valor **negativo** = débito
+- valor **zero** = inválido
+
+A regra fica em `Lancamento` (`eh_credito()`, `eh_debito()`, `credito()`, `debito()`).
