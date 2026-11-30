@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controle Financeiro</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Controle Financeiro</h1>
+    <p>Interface web simples. Cada ação chama um caso de uso do sistema em Python.</p>
+  </header>
+
+  <div id="mensagem" class="mensagem" hidden></div>
+
+  <main>
+    <section class="cartao largo">
+      <h2>Contas</h2>
+      <div class="tabela-rolavel">
+        <table>
+          <thead>
+            <tr><th>Conta</th><th>Saldo</th><th>Estado</th><th>Limite</th><th>Lanç.</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="contas"></tbody>
+        </table>
+      </div>
+      <p id="sem-contas" class="vazio">Nenhuma conta ainda. Abra a primeira ao lado.</p>
+    </section>
+
+    <section class="cartao">
+      <h2>Abrir conta</h2>
+      <form id="form-conta">
+        <label>Nome <input name="nome" required placeholder="Ex.: Nubank"></label>
+        <label>Saldo inicial <input name="saldo_inicial" type="number" step="0.01" value="0"></label>
+        <label>Limite
+          <select name="tipo_limite">
+            <option value="sem_cheque_especial">Sem cheque especial</option>
+            <option value="cheque_especial">Cheque especial</option>
+            <option value="teto_por_lancamento">Teto por lançamento</option>
+          </select>
+        </label>
+        <label id="campo-valor-limite" hidden>Valor do limite <input name="valor_limite" type="number" step="0.01" min="0" value="0"></label>
+        <button type="submit">Abrir conta</button>
+      </form>
+    </section>
+
+    <section class="cartao">
+      <h2>Registrar lançamento</h2>
+      <form id="form-lancamento">
+        <label>Conta <select name="conta_id" class="seletor-conta" required></select></label>
+        <label>Descrição <input name="descricao" required placeholder="Ex.: Mercado"></label>
+        <label>Tipo
+          <select name="tipo">
+            <option value="debito">Débito (saída)</option>
+            <option value="credito">Crédito (entrada)</option>
+          </select>
+        </label>
+        <label>Valor <input name="valor" type="number" step="0.01" min="0.01" required></label>
+        <label>Data <input name="data" type="date" required></label>
+        <label>Categoria <input name="categoria" required placeholder="Ex.: Alimentação"></label>
+        <button type="submit">Registrar</button>
+      </form>
+    </section>
+
+    <section class="cartao">
+      <h2>Transferir</h2>
+      <form id="form-transferencia">
+        <label>De <select name="origem_id" class="seletor-conta" required></select></label>
+        <label>Para <select name="destino_id" class="seletor-conta" required></select></label>
+        <label>Valor <input name="valor" type="number" step="0.01" min="0.01" required></label>
+        <label>Data <input name="data" type="date" required></label>
+        <label>Descrição <input name="descricao" placeholder="Transferência"></label>
+        <button type="submit">Transferir</button>
+      </form>
+    </section>
+
+    <section class="cartao largo">
+      <h2>Extrato do mês</h2>
+      <form id="form-extrato" class="em-linha">
+        <label>Conta <select name="conta_id" class="seletor-conta" required></select></label>
+        <label>Mês <input name="mes" type="number" min="1" max="12" required></label>
+        <label>Ano <input name="ano" type="number" min="1900" max="2999" required></label>
+        <button type="submit">Ver extrato</button>
+      </form>
+      <div id="extrato"></div>
+    </section>
+
+    <section class="cartao largo">
+      <div class="titulo-com-botao">
+        <h2>Auditoria e falhas</h2>
+        <button type="button" id="atualizar-auditoria" class="secundario">Atualizar</button>
+      </div>
+      <h3>Eventos registrados</h3>
+      <ul id="auditoria" class="lista-log"></ul>
+      <h3>Falhas de reações</h3>
+      <ul id="falhas" class="lista-log"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

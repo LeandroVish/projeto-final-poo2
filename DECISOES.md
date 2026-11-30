@@ -144,27 +144,45 @@ Mesmo assim, o ORM ficaria dentro de `infraestrutura/`, atrás do mesmo
 
 ## 7. Qual interface foi escolhida e por quê?
 
-**Menu de terminal** (`interface/menu.py`) e um **cenário fixo**
-(`interface/cenario.py`), escolhidos pelo `main.py`.
+**Menu de terminal** (`interface/menu.py`), um **cenário fixo**
+(`interface/cenario.py`) e uma **página web simples** (`interface/web.py` +
+`interface/static/`), escolhidos pelo `main.py` (`python main.py`,
+`python main.py cenario` e `python main.py web`).
 
 - O menu permite usar o sistema de verdade (abrir contas, lançar, transferir,
   bloquear, ver o extrato, a auditoria e as falhas) sem instalar nada além do Python.
 - O cenário existe para a demonstração: mostra em uma execução o caminho de um
   lançamento até o último manipulador, e rodar duas vezes prova a persistência.
-- Não escolhi REST porque exigiria um framework (FastAPI ou Flask) e um cliente
-  para demonstrar, e isso não acrescentaria nada às decisões avaliadas.
+- A página web foi adicionada depois, como um jeito mais confortável de testar.
+  Ela é deliberadamente simples: HTML, CSS e JavaScript puros, sem framework, e
+  o servidor usa o `http.server` da biblioteca padrão. Assim continua não sendo
+  preciso instalar nada. Não usei FastAPI ou Flask porque não acrescentariam
+  nada às decisões avaliadas.
 
-A interface só importa `financeiro.aplicacao` (verificado por
-`test_interface_so_conhece_a_aplicacao`). Ela recebe os casos de uso prontos e
-traduz os erros para a linguagem do terminal: `ErroDeNegocio` vira
-"Não foi possível concluir: ...", e erro de digitação vira "Entrada inválida: ...".
+Todas as interfaces só importam `financeiro.aplicacao` (verificado por
+`test_interface_so_conhece_a_aplicacao`). Elas recebem os casos de uso prontos
+e traduzem os erros para a sua linguagem:
+
+| Erro | Terminal | Web (HTTP) |
+| --- | --- | --- |
+| `ContaNaoEncontrada` | "Não foi possível concluir: ..." | 404 |
+| `ErroDeNegocio` (regra recusou) | "Não foi possível concluir: ..." | 422 |
+| Erro de digitação / JSON inválido | "Entrada inválida: ..." | 400 |
+
 O programa não cai por causa de um erro.
 
-**Se trocasse por REST:** surgiria um `interface/api.py` com as rotas, que
-chamariam os mesmos `CasosDeUso`, e o `main.py` subiria o servidor. A tradução
-de erros viraria código HTTP (`ContaNaoEncontrada` → 404, `ErroDeDominio` → 422).
-**Domínio, aplicação e infraestrutura não mudariam.** Os DTOs (`aplicacao/dtos.py`)
-já são dataclasses simples, fáceis de converter para JSON.
+**A página web confirmou a previsão desta seção.** Antes ela dizia que, para
+ter uma API, bastaria um arquivo novo na interface com as rotas chamando os
+mesmos `CasosDeUso`, e que domínio, aplicação e infraestrutura não mudariam.
+Foi exatamente o que aconteceu: entraram `interface/web.py`, a pasta
+`interface/static/` e uma opção no `main.py`. Nenhum arquivo de `dominio/`,
+`aplicacao/`, `infraestrutura/` ou `composicao.py` foi alterado. Os DTOs, que
+já eram dataclasses simples, viraram JSON com `dataclasses.asdict`.
+
+Um detalhe técnico: o servidor atende uma requisição por vez (`HTTPServer`, e
+não `ThreadingHTTPServer`), porque a conexão SQLite é criada numa thread e o
+`sqlite3` não permite usá-la em outra. Para uma interface de uso pessoal isso
+não é limitação.
 
 ## 8. E se o sistema passasse a usar mensageria de verdade (fila externa)?
 

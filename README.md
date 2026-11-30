@@ -14,6 +14,9 @@ O repositório também contém o exemplo de E-Commerce usado em aula (`ecommerce
 
 ## Como executar
 
+Requer Python 3.10 ou mais novo. O sistema usa só a biblioteca padrão; o
+`requirements.txt` traz apenas o `pytest`, para rodar os testes.
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -23,6 +26,7 @@ pip install -r requirements.txt
 | Comando | O que faz |
 | --- | --- |
 | `python main.py` | Menu de terminal; os dados ficam em `financeiro.db` |
+| `python main.py web` | Página no navegador (http://127.0.0.1:8000), com as mesmas funções do menu |
 | `python main.py cenario` | Cenário com dados fixos, que mostra o caminho de um lançamento até o último manipulador |
 | `python main.py --banco outro.db` | Usa outro arquivo SQLite |
 | `python main.py --memoria` | Roda sem persistência (útil para experimentar) |
@@ -65,7 +69,11 @@ financeiro/
 │   ├── notificadores.py        console e memória
 │   └── fabricas.py             Factory Method: família memória × família SQLite
 ├── composicao.py               RAIZ DE COMPOSIÇÃO (fora das camadas)
-└── interface/                  menu de terminal e cenário fixo (fora das camadas, só chama casos de uso)
+└── interface/                  pontos de entrada (fora das camadas, só chamam casos de uso)
+    ├── menu.py                 menu de terminal
+    ├── cenario.py              cenário com dados fixos
+    ├── web.py                  servidor HTTP (biblioteca padrão) + API JSON
+    └── static/                 página web: index.html, estilo.css, app.js
 tests/sistema_financeiro/       testes do projeto
 ```
 
@@ -95,6 +103,7 @@ As setas são verificadas por `tests/sistema_financeiro/test_arquitetura.py`.
 | `test_barramento_e_falhas.py` | Entrega por tipo, reação que falha (isolamento e registro), fluxo completo |
 | `test_arquitetura.py` | Regras de dependência entre as camadas |
 | `test_interface.py` | Menu, cenário e `main.py` rodando duas vezes com o mesmo banco |
+| `test_interface_web.py` | Rotas da API, tradução de erros para HTTP (400/404/422) e servidor servindo a página |
 
 ## Convenção de valores
 

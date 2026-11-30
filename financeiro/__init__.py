@@ -7,5 +7,5 @@ Camadas:
 
 Fora das camadas:
     composicao.py    raiz de composição: o único lugar que conhece todas as peças
-    interface/       pontos de entrada (menu de terminal e cenário fixo)
+    interface/       pontos de entrada (menu de terminal, cenário fixo e página web)
 """
