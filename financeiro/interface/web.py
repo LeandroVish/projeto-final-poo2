@@ -184,6 +184,12 @@ def criar_servidor(casos: CasosDeUso, porta: int = 8000) -> HTTPServer:
 
         def do_GET(self) -> None:
             caminho = urlsplit(self.path).path
+            # Navegadores costumam pedir o favicon automaticamente. Como a
+            # interface ainda não tem um ícone, responda sem conteúdo em vez
+            # de registrar um 404 no console.
+            if caminho == "/favicon.ico":
+                self._enviar(204, b"", "image/x-icon")
+                return
             if caminho in ARQUIVOS_ESTATICOS:
                 arquivo, tipo = ARQUIVOS_ESTATICOS[caminho]
                 self._enviar(200, (PASTA_ESTATICA / arquivo).read_bytes(), tipo)

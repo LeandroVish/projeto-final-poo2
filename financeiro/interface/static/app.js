@@ -36,6 +36,12 @@ async function api(metodo, caminho, corpo) {
   } catch {
     throw new Error("Servidor fora do ar. Rode 'python3 main.py web' de novo.");
   }
+  const tipo = resposta.headers.get("content-type") || "";
+  if (!tipo.includes("application/json")) {
+    throw new Error(
+      "A API respondeu com uma página HTML. Inicie a interface com 'python main.py web' na raiz do projeto e abra http://127.0.0.1:8000."
+    );
+  }
   const dados = await resposta.json();
   if (!resposta.ok) throw new Error(dados.erro || `Erro ${resposta.status}`);
   return dados;
